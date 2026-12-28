@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INSEE – Mục lục Case Study (Cấp độ 1–3)</title>
+<style>
+  :root{
+    --navy:#0f2a4a;
+    --navy-light:#16365e;
+    --accent:#C8102E;
+    --bg:#f4f6f9;
+    --text:#1b2430;
+    --muted:#6b7684;
+    --border:#e2e6ec;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Segoe UI",Arial,sans-serif; background:var(--bg); color:var(--text);
+    display:flex; min-height:100vh;
+  }
+  nav.sidebar{
+    width:300px; flex:0 0 300px; background:var(--navy); color:#fff;
+    padding:22px 0 22px 0; overflow-y:auto; height:100vh; position:sticky; top:0;
+    transition:transform .25s ease, width .2s ease, flex-basis .2s ease, padding .2s ease;
+  }
+  nav.sidebar.collapsed{
+    width:0; flex:0 0 0; padding:0; overflow:hidden; border:none;
+  }
+  .sidebar-close{ display:none; }
+  .menu-btn{
+    display:flex; align-items:center; justify-content:center; width:36px; height:36px;
+    border:1px solid var(--border); background:#fff; border-radius:6px; cursor:pointer; flex:0 0 auto;
+  }
+  .menu-btn span, .menu-btn span::before, .menu-btn span::after{
+    display:block; width:18px; height:2px; background:var(--text); position:relative;
+  }
+  .menu-btn span::before, .menu-btn span::after{ content:""; position:absolute; left:0; }
+  .menu-btn span::before{ top:-6px; }
+  .menu-btn span::after{ top:6px; }
+  .overlay{ display:none; }
+  @media (max-width: 860px){
+    body{ display:block; }
+    nav.sidebar{
+      position:fixed; left:0; top:0; height:100%; z-index:40; width:280px; flex:none;
+      transform:translateX(-100%); box-shadow:2px 0 18px rgba(0,0,0,.35);
+    }
+    nav.sidebar.open{ transform:translateX(0); }
+    .sidebar-close{
+      display:block; position:absolute; top:14px; right:14px; background:none; border:none;
+      color:#fff; font-size:20px; cursor:pointer; line-height:1; padding:4px 8px;
+    }
+    nav.sidebar.collapsed{ width:280px; flex:none; padding:22px 0 22px 0; }
+    .overlay{
+      display:none; position:fixed; inset:0; background:rgba(15,42,74,.45); z-index:30;
+    }
+    .overlay.open{ display:block; }
+    main{ min-height:100vh; }
+    header.topbar{ padding:12px 16px; }
+    .panels{ padding:0; }
+    .panel{ padding:14px 16px 20px 16px; }
+    .embed-wrap{ height:70vh; }
+  }
+  .sidebar h1{ font-size:16px; font-weight:700; margin:0 20px 4px 20px; line-height:1.3; }
+  .sidebar .sub{ margin:0 20px 20px 20px; font-size:12px; color:#9db2cc; }
+  .dept{ margin-bottom:6px; }
+  .dept-title{
+    font-size:11px; letter-spacing:.04em; text-transform:uppercase; color:#8fa5c2;
+    padding:10px 20px 6px 20px; font-weight:700;
+  }
+  .case-btn{
+    display:block; width:100%; text-align:left; background:none; border:none; color:#dbe6f5;
+    padding:10px 20px 10px 24px; font-size:13.5px; cursor:pointer; border-left:3px solid transparent;
+    line-height:1.35;
+  }
+  .case-btn:hover{ background:var(--navy-light); }
+  .case-btn.active{ background:var(--navy-light); border-left-color:var(--accent); color:#fff; font-weight:600; }
+  .case-btn.pending{ color:#8fa5c2; font-style:italic; }
+  main{ flex:1; display:flex; flex-direction:column; min-width:0; }
+  header.topbar{
+    padding:16px 28px; background:#fff; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+  header.topbar h2{ margin:0; font-size:17px; }
+  .topbar-right{ display:flex; align-items:center; gap:10px; }
+  header.topbar .dept-tag{
+    font-size:12px; color:var(--muted); background:var(--bg); border:1px solid var(--border);
+    padding:3px 10px; border-radius:12px;
+  }
+  .fullscreen-btn{
+    font-size:12.5px; color:var(--text); background:#fff; border:1px solid var(--border);
+    padding:6px 12px; border-radius:6px; cursor:pointer; white-space:nowrap;
+  }
+  .fullscreen-btn:hover{ background:var(--bg); }
+  .fullscreen-btn[disabled]{ opacity:.4; cursor:not-allowed; }
+  .embed-wrap:fullscreen{ height:100%; width:100%; background:#000; }
+  .embed-wrap:-webkit-full-screen{ height:100%; width:100%; background:#000; }
+  .panels{ flex:1; position:relative; padding:0; }
+  .panel{ display:none; height:100%; padding:18px 28px 28px 28px; }
+  .panel.active{ display:block; }
+  .embed-wrap{ height:80vh; position:relative; }
+  .embed-wrap iframe{ width:100%; height:100%; border:0; position:relative; z-index:1; }
+  .embed-wrap .loading{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:12px; background:#fff; color:var(--muted); font-size:13px; z-index:2;
+  }
+  .spinner{
+    width:34px; height:34px; border:3px solid var(--border); border-top-color:var(--accent);
+    border-radius:50%; animation:spin .8s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .notice{
+    background:#fff7e6; border:1px solid #f0c674; color:#7a5c00; font-size:13px;
+    padding:10px 14px; border-radius:6px; margin-bottom:14px;
+  }
+  .notice a{ color:#7a5c00; }
+</style>
+</head>
+<body>
+
+<nav class="sidebar" id="sidebar">
+  <button class="sidebar-close" id="sidebarClose" aria-label="Đóng menu">&times;</button>
+  <h1>INSEE – Case Study Cấp độ 1–3</h1>
+  <p class="sub">Copilot Chat - Agent Builder - Copilot Studio</p>
+  <div id="navList"></div>
+</nav>
+<div class="overlay" id="overlay"></div>
+
+<main>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="Mở menu"><span></span></button>
+    <h2 id="caseTitle">Chọn 1 case bên trái để xem</h2>
+    <div class="topbar-right">
+      <span class="dept-tag" id="deptTag"></span>
+      <button class="fullscreen-btn" id="fullscreenBtn" aria-label="Xem toàn màn hình" title="Xem toàn màn hình">⛶ Toàn màn hình</button>
+    </div>
+  </header>
+  <div class="panels" id="panels"></div>
+</main>
+
+<script>
+const CASES = [
+  { dept: "Nhân sự (HR)", items: [
+    { id: "hr1", label: "Hỏi đáp chính sách Nhân sự",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQRn7GqZWWI4TpuSa_dCcmb8AcdvP2fnhIueK8c9c060k_Q" }
+  ]},
+  { dept: "Kế toán", items: [
+    { id: "kt1", label: "Case 1 — Kiểm tra đề nghị thanh toán qua email",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQQ9fh5IxB3MSo5R7mCCgqEFAYRLV88ByMUcewf_IScZoXY" },
+    { id: "kt2", label: "Case 2 — Dò chính tả và rà soát hợp đồng",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQQQctsZP--ZSa3ylzyhN3HOAT2YG2WAYc-a3OGniGNvzEc" }
+  ]},
+  { dept: "Tài chính", items: [
+    { id: "tc1", label: "Case 1 — Hỏi đáp quy chế tài chính nội bộ",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQQNzt4Z35iFQaiDVNtUKqc_ATWkusYbhKrWBaEwEDxk5-Y" },
+    { id: "tc2", label: "Case 2 — Phân tích chi phí so với ngân sách",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQTZ4t78qM5_SoGSkaFsYx_kASq8RVtNsPxSdHPjklCYEqQ" }
+  ]},
+  { dept: "Hành chính – Vận hành", items: [
+    { id: "hc1", label: "Case 1 — Báo cáo ca & sự cố HSE",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQRCkVMyjzTPSJbhJdtq4ZTkAdRuGnE2m65DKVFALPapw2s" },
+    { id: "hc2", label: "Case 2 — Biên bản họp thành việc cần làm",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQSLqPY99Wi4SLhX8g_0FSxHAa-MyHKCHcFTwxlNonp3nBw" }
+  ]},
+  { dept: "Tuyển dụng", items: [
+    { id: "td1", label: "Sàng lọc hồ sơ ứng viên",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQQlGMfx1uW-QpXgAhN4DFPdAdqnTOsOP3XWOtUnEAPlUU4" }
+  ]},
+  { dept: "Mua hàng", items: [
+    { id: "mh1", label: "Case 1 — Soạn hồ sơ mời chào giá",
+      embed: "https://1drv.ms/p/c/1f03f73da5e1c022/IQRCPANa5YlTS52endl0-qsAAbzXH9pVmMs7qXPVIWDNDZM" }
+  ]}
+];
+
+const navList = document.getElementById("navList");
+const panels = document.getElementById("panels");
+const caseTitle = document.getElementById("caseTitle");
+const deptTag = document.getElementById("deptTag");
+const sidebar = document.getElementById("sidebar");
+const overlay = document.getElementById("overlay");
+const menuBtn = document.getElementById("menuBtn");
+const sidebarClose = document.getElementById("sidebarClose");
+const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+function activeWrap(){ return document.querySelector(".panel.active .embed-wrap"); }
+function toggleFullscreen(){
+  const wrap = activeWrap();
+  if (!wrap) return;
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!fsEl) {
+    const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+    if (req) req.call(wrap);
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) exit.call(document);
+  }
+}
+fullscreenBtn.addEventListener("click", toggleFullscreen);
+document.addEventListener("fullscreenchange", updateFullscreenBtn);
+document.addEventListener("webkitfullscreenchange", updateFullscreenBtn);
+function updateFullscreenBtn(){
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  fullscreenBtn.textContent = fsEl ? "⤫ Thoát toàn màn hình" : "⛶ Toàn màn hình";
+}
+
+const mq = window.matchMedia("(max-width: 860px)");
+
+function openSidebar(){ sidebar.classList.add("open"); overlay.classList.add("open"); }
+function closeSidebar(){ sidebar.classList.remove("open"); overlay.classList.remove("open"); }
+function toggleSidebar(){
+  if (mq.matches) {
+    sidebar.classList.contains("open") ? closeSidebar() : openSidebar();
+  } else {
+    sidebar.classList.toggle("collapsed");
+  }
+}
+menuBtn.addEventListener("click", toggleSidebar);
+sidebarClose.addEventListener("click", closeSidebar);
+overlay.addEventListener("click", closeSidebar);
+// Khi đổi qua lại giữa desktop/mobile, dọn trạng thái của chế độ kia
+mq.addEventListener("change", () => {
+  sidebar.classList.remove("collapsed");
+  closeSidebar();
+});
+
+for (const group of CASES) {
+  const groupEl = document.createElement("div");
+  groupEl.className = "dept";
+  const h = document.createElement("div");
+  h.className = "dept-title";
+  h.textContent = group.dept;
+  groupEl.appendChild(h);
+  for (const item of group.items) {
+    const btn = document.createElement("button");
+    btn.className = "case-btn" + (item.embed ? "" : " pending");
+    btn.textContent = item.label;
+    btn.dataset.id = item.id;
+    btn.addEventListener("click", () => selectCase(group.dept, item));
+    groupEl.appendChild(btn);
+
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.id = "panel-" + item.id;
+    if (item.embed) {
+      const wrap = document.createElement("div");
+      wrap.className = "embed-wrap";
+      wrap.id = "embed-" + item.id;
+      panel.appendChild(wrap);
+    } else {
+      const notice = document.createElement("div");
+      notice.className = "notice";
+      notice.innerHTML = "Case này chưa xuất bản PowerPoint vào OneDrive nên chưa nhúng được ở đây. Trong lúc chờ, xem bản tạm trên Claude: " +
+        "<a href='" + item.fallbackLink + "' target='_blank'>mở deck Claude</a>.";
+      panel.appendChild(notice);
+    }
+    panels.appendChild(panel);
+  }
+  navList.appendChild(groupEl);
+}
+
+function selectCase(dept, item) {
+  document.querySelectorAll(".case-btn").forEach(b => b.classList.toggle("active", b.dataset.id === item.id));
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  const panel = document.getElementById("panel-" + item.id);
+  panel.classList.add("active");
+  caseTitle.textContent = item.label;
+  deptTag.textContent = dept;
+  closeSidebar();
+  fullscreenBtn.style.display = item.embed ? "inline-block" : "none";
+
+  if (item.embed) {
+    const wrap = document.getElementById("embed-" + item.id);
+    if (!wrap.dataset.loaded) {
+      wrap.dataset.loaded = "1";
+      const loading = document.createElement("div");
+      loading.className = "loading";
+      loading.innerHTML = '<div class="spinner"></div><span>Đang tải slide…</span>';
+      wrap.appendChild(loading);
+      const iframe = document.createElement("iframe");
+      iframe.src = item.embed;
+      iframe.allowFullscreen = true;
+      iframe.addEventListener("load", () => loading.remove());
+      wrap.appendChild(iframe);
+    }
+  }
+}
+
+// Auto-open the first case
+const firstGroup = CASES[0];
+const firstItem = firstGroup.items[0];
+selectCase(firstGroup.dept, firstItem);
+</script>
+
+</body>
+</html>
